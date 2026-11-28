@@ -66,6 +66,8 @@ function KiceCanvasIsland({
     idPrefix,
     animate: resolved.animate,
     tooltip: resolved.tooltip,
+    duration: resolved.animationDuration,
+    easing: resolved.animationEasing,
     animateOnView: false,
     replayKey,
     style: { width: '100%', height: '100%' },
@@ -99,6 +101,7 @@ export function renderKiceChartDom(
   if (el.dataset) {
     el.dataset.kiceChartType = resolved.chartType;
     el.dataset.kiceRenderMode = resolved.renderMode;
+    el.dataset.kiceColorScheme = resolved.colorScheme;
     el.dataset.kiceThemePreset = resolved.themePreset;
   }
 

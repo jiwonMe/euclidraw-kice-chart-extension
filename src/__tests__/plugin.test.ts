@@ -3,7 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it, vi } from 'vitest';
 import type { CanonicalPatchOp, CommandRegistration, HostContext, WorldMutateView } from '../alid-types';
+import { parseDelimitedText, parsePasteGrid, specToTable, tableToCsv, tableToSpec } from '../data-bridge';
 import { CHART_ASPECT_ID, EXTENSION_ID, createPackageManifest } from '../manifest';
+import { resolveKiceChartProps } from '../model';
 import { KICE_PRESETS } from '../presets';
 import { planKiceChartChanges } from '../tools';
 // @ts-expect-error ESM script module without d.ts
@@ -274,11 +276,116 @@ describe('pure derive, offscreen SVG rendering, DOM mounting, and security escap
   it('planKiceChartChanges validates actions and never mutates the world', () => {
     const world = { getCanonical: () => undefined, exportCanonicalSnapshot: () => ({}) };
     const ops = planKiceChartChanges(world, [
-      { action: 'create', id: 'bar1', x: 100, y: 120, patch: { chartType: 'kice-bar', title: '테스트' } },
+      { action: 'create', id: 'bar1', x: 100, y: 120, patch: { chartType: 'kice-bar', title: '테스트', colorScheme: 'dark' } },
       { action: 'move', id: 'bar1', x: 200, y: 240, width: 520, height: 320 },
     ]);
     expect(ops.length).toBe(5);
     expect(() => planKiceChartChanges(world, [])).toThrow(/INVALID_INPUT/);
     expect(() => planKiceChartChanges(world, [{ action: 'delete', id: 'missing' }])).toThrow(/INVALID_INPUT/);
+  });
+
+  it('supports dark mode and all detailed graphic inspector overrides cleanly', () => {
+    const darkResolved = resolveKiceChartProps({
+      ...aspect.defaults,
+      colorScheme: 'dark',
+      fontScale: 1.25,
+      dataStrokeWidth: 2.6,
+      frameStrokeWidth: 1.4,
+      frameStyle: 'axes',
+      showGrid: 'on',
+      gridDash: 'fine',
+      tickDir: 'out',
+      legendPosition: 'bottom',
+      xAxisLabel: '연도',
+      xUnit: '년',
+      yAxisLabel: '비율',
+      yUnit: '%',
+      barOrientation: 'horizontal',
+      barLayout: 'stacked',
+      barWidthRatio: 0.7,
+      showValues: true,
+      animationDuration: 1200,
+      animationEasing: 'easeOut',
+    });
+
+    expect(darkResolved.colorScheme).toBe('dark');
+    expect(darkResolved.backgroundColor).toBe('#151619');
+    expect(darkResolved.animationDuration).toBe(1200);
+    expect(darkResolved.animationEasing).toBe('easeOut');
+    const barSpec = darkResolved.spec as {
+      orientation?: string;
+      layout?: string;
+      showValues?: boolean;
+      barWidthRatio?: number;
+      frame?: string;
+      theme?: { ink?: string; paper?: string; gridDash?: string; stroke?: { dataLine?: number; frame?: number } };
+      xAxis?: { label?: string; unit?: string; grid?: boolean; tickDir?: string };
+      yAxis?: { label?: string; unit?: string };
+      legend?: { position?: string };
+    };
+    expect(barSpec.orientation).toBe('horizontal');
+    expect(barSpec.layout).toBe('stacked');
+    expect(barSpec.showValues).toBe(true);
+    expect(barSpec.barWidthRatio).toBe(0.7);
+    expect(barSpec.frame).toBe('axes');
+    expect(barSpec.theme?.ink).toBe('#F4F4F5');
+    expect(barSpec.theme?.paper).toBe('#151619');
+    expect(barSpec.theme?.gridDash).toBe('2.5 2');
+    expect(barSpec.theme?.stroke?.dataLine).toBe(2.6);
+    expect(barSpec.theme?.stroke?.frame).toBe(1.4);
+    expect(barSpec.xAxis?.label).toBe('연도');
+    expect(barSpec.xAxis?.unit).toBe('년');
+    expect(barSpec.xAxis?.grid).toBe(true);
+    expect(barSpec.xAxis?.tickDir).toBe('out');
+    expect(barSpec.yAxis?.label).toBe('비율');
+    expect(barSpec.yAxis?.unit).toBe('%');
+    expect(barSpec.legend?.position).toBe('bottom');
+
+    const darkSvg = aspect.renderSvg({ ...aspect.defaults, colorScheme: 'dark' }, geometry, 'dark-1');
+    expect(darkSvg.svg).toContain('data-kice-color-scheme="dark"');
+    expect(darkSvg.svg).toContain('#151619');
+    expect(darkSvg.svg).toContain('#F4F4F5');
+  });
+
+  it('converts specs to/from Excel tables, CSV, and Excel TSV clipboard grids', () => {
+    const barPreset = KICE_PRESETS.find(p => p.type === 'kice-bar')!;
+    const table = specToTable(barPreset.spec);
+    expect(table.editable).toBe(true);
+    expect(table.canAddColumns).toBe(true);
+    expect(table.rows.length).toBeGreaterThan(0);
+
+    // Roundtrip CSV
+    const csv = tableToCsv(table);
+    const parsedCsv = parseDelimitedText(csv);
+    expect(parsedCsv.ok).toBe(true);
+    if (parsedCsv.ok) {
+      expect(parsedCsv.columns).toEqual(table.columns);
+      expect(parsedCsv.rows).toEqual(table.rows);
+    }
+
+    // Excel TSV import
+    const tsv = '범주\tA국\tB국\n2020\t40\t60\n2025\t55\t45';
+    const parsedTsv = parseDelimitedText(tsv);
+    expect(parsedTsv.ok).toBe(true);
+    if (parsedTsv.ok) {
+      const updated = tableToSpec(barPreset.spec, {
+        ...table,
+        columns: parsedTsv.columns,
+        rows: parsedTsv.rows,
+      });
+      expect(updated.type).toBe('kice-bar');
+      if (updated.type === 'kice-bar') {
+        expect(updated.categories).toEqual(['2020', '2025']);
+        expect(updated.series[0]?.label).toBe('A국');
+        expect(updated.series[0]?.values).toEqual([40, 55]);
+        expect(updated.series[1]?.values).toEqual([60, 45]);
+      }
+    }
+
+    // Multi-cell Excel clipboard paste grid
+    expect(parsePasteGrid('10\t20\n30\t40')).toEqual([
+      ['10', '20'],
+      ['30', '40'],
+    ]);
   });
 });

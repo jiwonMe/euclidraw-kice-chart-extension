@@ -10,6 +10,8 @@ import {
   MIN_CHART_HEIGHT,
   MIN_CHART_WIDTH,
   normalizeChartType,
+  normalizeColorScheme,
+  normalizeEasing,
   normalizeRenderMode,
   normalizeThemePreset,
   resolveKiceChartProps,
@@ -66,7 +68,7 @@ function sanitizePatch(rawPatch: unknown, existing: Partial<KiceChartAspectProps
     if (typed.source !== undefined && rawPatch.source === undefined) clean.source = typed.source;
   }
 
-  for (const field of ['title', 'caption', 'source'] as const) {
+  for (const field of ['title', 'caption', 'source', 'xAxisLabel', 'yAxisLabel', 'xUnit', 'yUnit'] as const) {
     if (rawPatch[field] !== undefined) {
       if (typeof rawPatch[field] !== 'string' || (rawPatch[field] as string).length > 400) {
         throw new Error(`INVALID_INPUT: ${field} must be a string <= 400 chars`);
@@ -75,6 +77,12 @@ function sanitizePatch(rawPatch: unknown, existing: Partial<KiceChartAspectProps
     }
   }
 
+  if (rawPatch.colorScheme !== undefined) {
+    if (rawPatch.colorScheme !== 'light' && rawPatch.colorScheme !== 'dark') {
+      throw new Error('INVALID_INPUT: colorScheme must be "light" or "dark"');
+    }
+    clean.colorScheme = normalizeColorScheme(rawPatch.colorScheme);
+  }
   if (rawPatch.themePreset !== undefined) {
     if (rawPatch.themePreset !== 'kice-print' && rawPatch.themePreset !== 'kice-gothic') {
       throw new Error('INVALID_INPUT: themePreset must be "kice-print" or "kice-gothic"');
@@ -95,8 +103,28 @@ function sanitizePatch(rawPatch: unknown, existing: Partial<KiceChartAspectProps
     if (typeof rawPatch.tooltip !== 'boolean') throw new Error('INVALID_INPUT: tooltip must be boolean');
     clean.tooltip = rawPatch.tooltip;
   }
+  if (rawPatch.showValues !== undefined) {
+    if (typeof rawPatch.showValues !== 'boolean') throw new Error('INVALID_INPUT: showValues must be boolean');
+    clean.showValues = rawPatch.showValues;
+  }
   if (rawPatch.backgroundColor !== undefined) {
-    clean.backgroundColor = sanitizeBackgroundColor(rawPatch.backgroundColor);
+    clean.backgroundColor = sanitizeBackgroundColor(rawPatch.backgroundColor, clean.colorScheme ?? existing.colorScheme);
+  }
+  for (const numField of ['fontScale', 'dataStrokeWidth', 'frameStrokeWidth', 'barWidthRatio', 'animationDuration'] as const) {
+    if (rawPatch[numField] !== undefined) {
+      if (typeof rawPatch[numField] !== 'number' || !Number.isFinite(rawPatch[numField] as number)) {
+        throw new Error(`INVALID_INPUT: ${numField} must be a finite number`);
+      }
+      clean[numField] = rawPatch[numField] as number;
+    }
+  }
+  if (rawPatch.animationEasing !== undefined) {
+    clean.animationEasing = normalizeEasing(rawPatch.animationEasing);
+  }
+  for (const enumField of ['frameStyle', 'showGrid', 'gridDash', 'tickDir', 'legendPosition', 'barOrientation', 'barLayout', 'lineCurve', 'markerShape'] as const) {
+    if (rawPatch[enumField] !== undefined && typeof rawPatch[enumField] === 'string') {
+      (clean as Record<string, unknown>)[enumField] = rawPatch[enumField];
+    }
   }
 
   // If chartType changed without an explicit spec/presetId, supply default preset spec

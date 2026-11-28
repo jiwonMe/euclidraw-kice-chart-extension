@@ -3,8 +3,24 @@
   "id": "diagram.kice-chart",
   "settingsSchema": [
     {
+      "key": "defaultColorScheme",
+      "label": "기본 색상 모드",
+      "kind": "select",
+      "defaultValue": "light",
+      "options": [
+        {
+          "value": "light",
+          "label": "라이트 (시험지 인쇄)"
+        },
+        {
+          "value": "dark",
+          "label": "다크 (화면 프레젠테이션)"
+        }
+      ]
+    },
+    {
       "key": "defaultThemePreset",
-      "label": "기본 KICE 테마",
+      "label": "기본 KICE 서체",
       "kind": "select",
       "defaultValue": "kice-print",
       "options": [
@@ -35,7 +51,7 @@
       ]
     }
   ],
-  "version": "0.1.0",
+  "version": "0.2.0",
   "engine": "^0.1.1",
   "dependencies": {},
   "optionalDependencies": {},
@@ -48,9 +64,9 @@
     "hsmSlots": []
   },
   "title": "KICE 차트",
-  "summary": "수능·평가원 스타일 22종(35/35 유형) 통계·과학 도표를 인터랙티브 애니메이션, 순수 인쇄 SVG, 스튜디오 패널 및 코파일럿 도구로 제공하는 확장",
+  "summary": "수능·평가원 스타일 22종(35/35 유형) 통계·과학 도표 — 엑셀 표·CSV 데이터 입력, 다크모드, 선택 속성 세부 그래픽 제어, 인터랙티브 애니메이션 및 순수 인쇄 SVG 지원",
   "entry": "dist/plugin.js",
-  "sha256": "e9c02d441ef7303e9fdfa56b869b6091dafa0b75490621f00dd9dc9e113ef7bd",
+  "sha256": "0163199a2d0a392e30b28f48597f0b7b3f9af356e6a41f69fe95da8a7082d950",
   "aspectIds": [
     "diagram.kice-chart.chart"
   ],
@@ -77,6 +93,7 @@
       "diagram.kice-chart:update-spec",
       "diagram.kice-chart:reset-preset",
       "diagram.kice-chart:toggle-render-mode",
+      "diagram.kice-chart:toggle-color-scheme",
       "diagram.kice-chart:toggle-theme",
       "diagram.kice-chart:replay-animation"
     ]

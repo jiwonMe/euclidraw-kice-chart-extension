@@ -50,7 +50,7 @@ export function renderKiceChartSvg(
       : '';
 
   const svg =
-    `<g transform="${transformAttr}" data-kice-chart-type="${escXml(resolved.chartType)}">` +
+    `<g transform="${transformAttr}" data-kice-chart-type="${escXml(resolved.chartType)}" data-kice-color-scheme="${escXml(resolved.colorScheme)}">` +
     bgRect +
     `<svg width="${width}" height="${height}" viewBox="${escXml(viewBox)}" preserveAspectRatio="xMidYMid meet">` +
     innerMarkup +
