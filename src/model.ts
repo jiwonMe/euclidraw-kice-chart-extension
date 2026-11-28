@@ -288,7 +288,10 @@ function applyAxisOverrides(
  * Resolve canonical aspect props into a validated, ready-to-render KiceChartSpec
  * with all graphic, dark-mode, typography, stroke, and animation overrides applied.
  */
-export function resolveKiceChartProps(rawProps?: Partial<KiceChartAspectProps>): ResolvedKiceChart {
+export function resolveKiceChartProps(
+  rawProps?: Partial<KiceChartAspectProps>,
+  frameSize?: { width: number; height: number },
+): ResolvedKiceChart {
   const props = rawProps ?? {};
   const chartType = normalizeChartType(props.chartType);
   const preset = findPresetById(props.presetId) ?? findDefaultPresetForType(chartType);
@@ -386,14 +389,41 @@ export function resolveKiceChartProps(rawProps?: Partial<KiceChartAspectProps>):
       : 'auto';
   const legendPosOpt: KiceLegendPosOption = props.legendPosition && props.legendPosition !== 'auto' ? props.legendPosition : 'auto';
 
+  const nextWidth =
+    frameSize && Number.isFinite(frameSize.width) && frameSize.width > 0
+      ? Math.max(MIN_CHART_WIDTH, Math.round(frameSize.width))
+      : undefined;
+  const nextHeight =
+    frameSize && Number.isFinite(frameSize.height) && frameSize.height > 0
+      ? Math.max(MIN_CHART_HEIGHT, Math.round(frameSize.height))
+      : undefined;
+
+  const baseW = (baseSpec as { width?: number }).width ?? preset.defaultWidth;
+  const baseH = (baseSpec as { height?: number }).height ?? preset.defaultHeight;
+
   const nextSpec: Record<string, unknown> = {
     ...baseSpec,
     theme: nextTheme,
+    ...(nextWidth !== undefined ? { width: nextWidth } : {}),
+    ...(nextHeight !== undefined ? { height: nextHeight } : {}),
     ...(typeof props.title === 'string' ? { title: props.title || undefined } : {}),
     ...(typeof props.caption === 'string' ? { caption: props.caption || undefined } : {}),
     ...(typeof props.source === 'string' ? { source: props.source || undefined } : {}),
     ...(frameStyleOpt !== 'auto' ? { frame: frameStyleOpt as KiceFrameStyle } : {}),
   };
+
+  // Scale explicit plotRect proportionally when frame is resized
+  const rawPlotRect = (baseSpec as { plotRect?: { x: number; y: number; w: number; h: number } }).plotRect;
+  if (rawPlotRect && nextWidth !== undefined && nextHeight !== undefined && baseW > 0 && baseH > 0) {
+    const sx = nextWidth / baseW;
+    const sy = nextHeight / baseH;
+    nextSpec.plotRect = {
+      x: Math.round(rawPlotRect.x * sx * 10) / 10,
+      y: Math.round(rawPlotRect.y * sy * 10) / 10,
+      w: Math.max(40, Math.round(rawPlotRect.w * sx * 10) / 10),
+      h: Math.max(40, Math.round(rawPlotRect.h * sy * 10) / 10),
+    };
+  }
 
   if (legendPosOpt !== 'auto') {
     const prevLegend = (baseSpec as { legend?: Record<string, unknown> }).legend ?? {};
@@ -459,22 +489,38 @@ export function resolveKiceChartProps(rawProps?: Partial<KiceChartAspectProps>):
       nextSpec.showValues = props.showValues;
     }
   } else if (baseSpec.type === 'kice-panel') {
-    // Propagate dark/light colorScheme theme to child panels cleanly
-    nextSpec.panels = baseSpec.panels.map(child => ({
-      ...child,
-      theme: {
-        ...resolveKiceTheme(child.theme ?? baseSpec.theme ?? themePreset),
-        ...(colorScheme === 'dark'
-          ? {
-              paper: backgroundColor === 'transparent' ? 'none' : backgroundColor,
-              ink: DARK_THEME_TOKENS.ink,
-              inkMuted: DARK_THEME_TOKENS.inkMuted,
-              grid: DARK_THEME_TOKENS.grid,
-              fills: { ...DARK_THEME_TOKENS.fills },
-            }
-          : {}),
-      },
-    }));
+    // Propagate dark/light colorScheme theme & resize scaling to child panels cleanly
+    const sx = nextWidth !== undefined && baseW > 0 ? nextWidth / baseW : 1;
+    const sy = nextHeight !== undefined && baseH > 0 ? nextHeight / baseH : 1;
+    const cols = baseSpec.columns ?? Math.max(1, baseSpec.panels.length);
+    const rows = Math.max(1, Math.ceil(baseSpec.panels.length / cols));
+    const gap = baseSpec.gap ?? 14;
+    const pad = 16;
+    const cellW = nextWidth !== undefined ? Math.max(110, Math.floor((nextWidth - pad * 2 - gap * Math.max(0, cols - 1)) / cols)) : undefined;
+    const cellH = nextHeight !== undefined ? Math.max(90, Math.floor((nextHeight - pad * 2 - 28 - gap * Math.max(0, rows - 1)) / rows)) : undefined;
+
+    nextSpec.panels = baseSpec.panels.map(child => {
+      const childRec = child as { width?: number; height?: number };
+      const scaledW = childRec.width !== undefined ? Math.max(110, Math.round(childRec.width * sx)) : cellW;
+      const scaledH = childRec.height !== undefined ? Math.max(90, Math.round(childRec.height * sy)) : cellH;
+      return {
+        ...child,
+        ...(nextWidth !== undefined && scaledW !== undefined ? { width: scaledW } : {}),
+        ...(nextHeight !== undefined && scaledH !== undefined ? { height: scaledH } : {}),
+        theme: {
+          ...resolveKiceTheme(child.theme ?? baseSpec.theme ?? themePreset),
+          ...(colorScheme === 'dark'
+            ? {
+                paper: backgroundColor === 'transparent' ? 'none' : backgroundColor,
+                ink: DARK_THEME_TOKENS.ink,
+                inkMuted: DARK_THEME_TOKENS.inkMuted,
+                grid: DARK_THEME_TOKENS.grid,
+                fills: { ...DARK_THEME_TOKENS.fills },
+              }
+            : {}),
+        },
+      };
+    });
   }
 
   return {

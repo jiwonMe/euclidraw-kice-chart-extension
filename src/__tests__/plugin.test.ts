@@ -388,4 +388,44 @@ describe('pure derive, offscreen SVG rendering, DOM mounting, and security escap
       ['30', '40'],
     ]);
   });
+
+  it('reflows chart width & height dynamically when the frame is resized', async () => {
+    const wide = { x: 0, y: 0, width: 680, height: 410, rotation: 0 };
+    const compact = { x: 0, y: 0, width: 280, height: 190, rotation: 0 };
+
+    for (const preset of KICE_PRESETS) {
+      const props = {
+        ...aspect.defaults,
+        chartType: preset.type,
+        presetId: preset.id,
+        specJson: JSON.stringify(preset.spec),
+      };
+      const outWide = aspect.renderSvg(props, wide, `wide-${preset.id}`);
+      const outCompact = aspect.renderSvg(props, compact, `compact-${preset.id}`);
+      expect(outWide.svg, `${preset.id} wide`).toContain('viewBox="0 0 680 410"');
+      expect(outCompact.svg, `${preset.id} compact`).toContain('viewBox="0 0 280 190"');
+    }
+
+    // Interactive DOM mount updates live SVG viewBox across frame resize without remounting
+    const dom = new JSDOM('<!doctype html><html><head></head><body><div id="host"></div></body></html>');
+    vi.stubGlobal('window', dom.window);
+    vi.stubGlobal('document', dom.window.document);
+    try {
+      const hostEl = dom.window.document.getElementById('host')!;
+      const cleanup1 = aspect.renderDom(hostEl, { ...aspect.defaults, animate: false }, compact, 'resize-live');
+      await new Promise(resolve => setTimeout(resolve, 25));
+      expect(hostEl.querySelector('svg.kc-svg')?.getAttribute('viewBox')).toBe('0 0 280 190');
+
+      const cleanup2 = aspect.renderDom(hostEl, { ...aspect.defaults, animate: false }, wide, 'resize-live');
+      await new Promise(resolve => setTimeout(resolve, 25));
+      expect(hostEl.querySelector('svg.kc-svg')?.getAttribute('viewBox')).toBe('0 0 680 410');
+
+      cleanup1();
+      cleanup2();
+      await new Promise(resolve => setTimeout(resolve, 15));
+    } finally {
+      vi.unstubAllGlobals();
+      dom.window.close();
+    }
+  });
 });

@@ -25,11 +25,11 @@ export function renderKiceChartSvg(
   };
   const x = Number.isFinite(geom.x) ? geom.x : 0;
   const y = Number.isFinite(geom.y) ? geom.y : 0;
-  const width = Math.max(120, Math.round(Number.isFinite(geom.width) ? geom.width : DEFAULT_CHART_WIDTH));
-  const height = Math.max(100, Math.round(Number.isFinite(geom.height) ? geom.height : DEFAULT_CHART_HEIGHT));
+  const width = Math.max(160, Math.round(Number.isFinite(geom.width) ? geom.width : DEFAULT_CHART_WIDTH));
+  const height = Math.max(120, Math.round(Number.isFinite(geom.height) ? geom.height : DEFAULT_CHART_HEIGHT));
   const rotationDeg = Number.isFinite(geom.rotation) ? (geom.rotation * 180) / Math.PI : 0;
 
-  const resolved = resolveKiceChartProps(props);
+  const resolved = resolveKiceChartProps(props, { width, height });
   const idPrefix = safeEntityPrefix(entityId);
   const rendered = renderKiceChart(resolved.spec, { idPrefix, skipValidation: true });
 

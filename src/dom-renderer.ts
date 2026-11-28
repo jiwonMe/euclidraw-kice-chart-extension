@@ -33,7 +33,7 @@ function ensureDocumentCss(doc: Document | null | undefined): void {
       style.textContent = [
         kiceBaseCss,
         '[data-role="kice-chart-mount"] .kc-root { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }',
-        '[data-role="kice-chart-mount"] .kc-svg { max-width: 100%; max-height: 100%; width: auto; height: auto; }',
+        '[data-role="kice-chart-mount"] .kc-svg { width: 100%; height: 100%; max-width: 100%; max-height: 100%; display: block; }',
       ].join('\n');
       (doc.head ?? doc.documentElement)?.appendChild?.(style);
     }
@@ -93,9 +93,9 @@ export function renderKiceChartDom(
     height: DEFAULT_CHART_HEIGHT,
     rotation: 0,
   };
-  const width = Math.max(120, Math.round(Number.isFinite(geom.width) ? geom.width : DEFAULT_CHART_WIDTH));
-  const height = Math.max(100, Math.round(Number.isFinite(geom.height) ? geom.height : DEFAULT_CHART_HEIGHT));
-  const resolved = resolveKiceChartProps(props);
+  const width = Math.max(160, Math.round(Number.isFinite(geom.width) ? geom.width : DEFAULT_CHART_WIDTH));
+  const height = Math.max(120, Math.round(Number.isFinite(geom.height) ? geom.height : DEFAULT_CHART_HEIGHT));
+  const resolved = resolveKiceChartProps(props, { width, height });
 
   const el = hostEl as HTMLElement;
   if (el.dataset) {

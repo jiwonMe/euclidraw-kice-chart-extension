@@ -8834,7 +8834,7 @@ var Cr = [
 ], wr = {
 	id: "diagram.kice-chart",
 	title: "KICE 차트",
-	version: "0.2.0",
+	version: "0.2.1",
 	summary: "수능·평가원 스타일 22종(35/35 유형) 통계·과학 도표 — 엑셀 표·CSV 데이터 입력, 다크모드, 선택 속성 세부 그래픽 제어, 인터랙티브 애니메이션 및 순수 인쇄 SVG 지원",
 	engine: "^0.1.1",
 	dependencies: {},
@@ -15590,57 +15590,68 @@ function Ea(e, t) {
 	let n = { ...e ?? {} };
 	return t.label !== void 0 && t.label !== (e?.label ?? "") && (n.label = t.label || void 0), t.unit !== void 0 && t.unit !== (e?.unit ?? "") && (n.unit = t.unit || void 0), t.showGrid === "on" ? n.grid = !0 : t.showGrid === "off" && (n.grid = !1), t.tickDir !== "auto" && (n.tickDir = t.tickDir), n;
 }
-function Da(e) {
-	let t = e ?? {}, n = ma(t.chartType), r = oa(t.presetId) ?? sa(n), i = _a(t.colorScheme), a = ha(t.themePreset), o = ga(t.renderMode), s = t.animate !== !1, c = t.tooltip !== !1, l = Ca(Math.round(xa(t.animationDuration, 800)), 150, 2500), u = va(t.animationEasing), d = t.backgroundColor, f = ba(i === "dark" && (d === void 0 || d === "#FFFFFF" || d === "#ffffff") ? ua.paper : i === "light" && d === ua.paper ? "#FFFFFF" : d, i), p = r.spec, m = !0, h = [];
-	if (typeof t.specJson == "string" && t.specJson.trim().length > 0) try {
-		let e = JSON.parse(t.specJson), r = br(e);
-		if (r.valid) {
+function Da(e, t) {
+	let n = e ?? {}, r = ma(n.chartType), i = oa(n.presetId) ?? sa(r), a = _a(n.colorScheme), o = ha(n.themePreset), s = ga(n.renderMode), c = n.animate !== !1, l = n.tooltip !== !1, u = Ca(Math.round(xa(n.animationDuration, 800)), 150, 2500), d = va(n.animationEasing), f = n.backgroundColor, p = ba(a === "dark" && (f === void 0 || f === "#FFFFFF" || f === "#ffffff") ? ua.paper : a === "light" && f === ua.paper ? "#FFFFFF" : f, a), m = i.spec, h = !0, g = [];
+	if (typeof n.specJson == "string" && n.specJson.trim().length > 0) try {
+		let e = JSON.parse(n.specJson), t = br(e);
+		if (t.valid) {
 			let t = e;
-			t.type === n ? (p = t, m = !1) : p = sa(n).spec;
-		} else h = r.errors;
+			t.type === r ? (m = t, h = !1) : m = sa(r).spec;
+		} else g = t.errors;
 	} catch (e) {
-		h = [{
+		g = [{
 			path: "$",
 			message: e instanceof Error ? e.message : "Invalid JSON"
 		}];
 	}
-	let g = C(p.theme ?? a), _ = Ca(xa(t.fontScale, 1), .65, 1.6), v = xa(t.dataStrokeWidth, 0), y = xa(t.frameStrokeWidth, 0), b = t.gridDash === "fine" || t.gridDash === "medium" || t.gridDash === "wide" || t.gridDash === "solid" ? t.gridDash : "auto", S = {
-		...g,
-		...i === "dark" ? {
-			paper: f === "transparent" ? "none" : f,
+	let _ = C(m.theme ?? o), v = Ca(xa(n.fontScale, 1), .65, 1.6), y = xa(n.dataStrokeWidth, 0), b = xa(n.frameStrokeWidth, 0), S = n.gridDash === "fine" || n.gridDash === "medium" || n.gridDash === "wide" || n.gridDash === "solid" ? n.gridDash : "auto", w = {
+		..._,
+		...a === "dark" ? {
+			paper: p === "transparent" ? "none" : p,
 			ink: ua.ink,
 			inkMuted: ua.inkMuted,
 			grid: ua.grid,
 			fills: { ...ua.fills }
 		} : {
-			paper: f === "transparent" ? "none" : f,
-			ink: g.ink || x.ink,
-			fills: { ...g.fills }
+			paper: p === "transparent" ? "none" : p,
+			ink: _.ink || x.ink,
+			fills: { ..._.fills }
 		},
-		...a === "kice-gothic" ? { defaultVoice: "gothic" } : {},
-		...b === "auto" ? {} : { gridDash: da[b] },
-		fontSize: Ta(g.fontSize, _),
+		...o === "kice-gothic" ? { defaultVoice: "gothic" } : {},
+		...S === "auto" ? {} : { gridDash: da[S] },
+		fontSize: Ta(_.fontSize, v),
 		stroke: {
-			...g.stroke,
-			...v > 0 ? { dataLine: v } : {},
-			...y > 0 ? {
-				frame: y,
-				axis: Math.round((y + .05) * 100) / 100,
-				barOutline: Math.round(y * .8 * 100) / 100
+			..._.stroke,
+			...y > 0 ? { dataLine: y } : {},
+			...b > 0 ? {
+				frame: b,
+				axis: Math.round((b + .05) * 100) / 100,
+				barOutline: Math.round(b * .8 * 100) / 100
 			} : {}
 		}
-	}, w = t.frameStyle === "box" || t.frameStyle === "axes" || t.frameStyle === "u" || t.frameStyle === "none" ? t.frameStyle : "auto", T = t.showGrid === "on" || t.showGrid === "off" ? t.showGrid : "auto", E = t.tickDir === "in" || t.tickDir === "out" || t.tickDir === "cross" || t.tickDir === "none" ? t.tickDir : "auto", D = t.legendPosition && t.legendPosition !== "auto" ? t.legendPosition : "auto", O = {
-		...p,
-		theme: S,
-		...typeof t.title == "string" ? { title: t.title || void 0 } : {},
-		...typeof t.caption == "string" ? { caption: t.caption || void 0 } : {},
-		...typeof t.source == "string" ? { source: t.source || void 0 } : {},
-		...w === "auto" ? {} : { frame: w }
-	};
-	if (D !== "auto" && (O.legend = {
-		...p.legend ?? {},
-		position: D
-	}), "xAxis" in p || "yAxis" in p || [
+	}, T = n.frameStyle === "box" || n.frameStyle === "axes" || n.frameStyle === "u" || n.frameStyle === "none" ? n.frameStyle : "auto", E = n.showGrid === "on" || n.showGrid === "off" ? n.showGrid : "auto", D = n.tickDir === "in" || n.tickDir === "out" || n.tickDir === "cross" || n.tickDir === "none" ? n.tickDir : "auto", O = n.legendPosition && n.legendPosition !== "auto" ? n.legendPosition : "auto", k = t && Number.isFinite(t.width) && t.width > 0 ? Math.max(160, Math.round(t.width)) : void 0, A = t && Number.isFinite(t.height) && t.height > 0 ? Math.max(120, Math.round(t.height)) : void 0, j = m.width ?? i.defaultWidth, M = m.height ?? i.defaultHeight, N = {
+		...m,
+		theme: w,
+		...k === void 0 ? {} : { width: k },
+		...A === void 0 ? {} : { height: A },
+		...typeof n.title == "string" ? { title: n.title || void 0 } : {},
+		...typeof n.caption == "string" ? { caption: n.caption || void 0 } : {},
+		...typeof n.source == "string" ? { source: n.source || void 0 } : {},
+		...T === "auto" ? {} : { frame: T }
+	}, P = m.plotRect;
+	if (P && k !== void 0 && A !== void 0 && j > 0 && M > 0) {
+		let e = k / j, t = A / M;
+		N.plotRect = {
+			x: Math.round(P.x * e * 10) / 10,
+			y: Math.round(P.y * t * 10) / 10,
+			w: Math.max(40, Math.round(P.w * e * 10) / 10),
+			h: Math.max(40, Math.round(P.h * t * 10) / 10)
+		};
+	}
+	if (O !== "auto" && (N.legend = {
+		...m.legend ?? {},
+		position: O
+	}), "xAxis" in m || "yAxis" in m || [
 		"kice-bar",
 		"kice-line",
 		"kice-scatter",
@@ -15650,64 +15661,73 @@ function Da(e) {
 		"kice-ts-diagram",
 		"kice-contour",
 		"kice-polarity-strip"
-	].includes(p.type)) {
-		let e = p.xAxis, n = p.yAxis, r = Ea(e, {
-			label: typeof t.xAxisLabel == "string" ? t.xAxisLabel : void 0,
-			unit: typeof t.xUnit == "string" ? t.xUnit : void 0,
-			showGrid: T,
-			tickDir: E
-		}), i = Ea(n, {
-			label: typeof t.yAxisLabel == "string" ? t.yAxisLabel : void 0,
-			unit: typeof t.yUnit == "string" ? t.yUnit : void 0,
-			showGrid: T,
-			tickDir: E
+	].includes(m.type)) {
+		let e = m.xAxis, t = m.yAxis, r = Ea(e, {
+			label: typeof n.xAxisLabel == "string" ? n.xAxisLabel : void 0,
+			unit: typeof n.xUnit == "string" ? n.xUnit : void 0,
+			showGrid: E,
+			tickDir: D
+		}), i = Ea(t, {
+			label: typeof n.yAxisLabel == "string" ? n.yAxisLabel : void 0,
+			unit: typeof n.yUnit == "string" ? n.yUnit : void 0,
+			showGrid: E,
+			tickDir: D
 		});
-		r !== void 0 && (O.xAxis = r), i !== void 0 && (O.yAxis = i);
+		r !== void 0 && (N.xAxis = r), i !== void 0 && (N.yAxis = i);
 	}
-	if (p.type === "kice-bar") (t.barOrientation === "vertical" || t.barOrientation === "horizontal") && (O.orientation = t.barOrientation), (t.barLayout === "grouped" || t.barLayout === "stacked" || t.barLayout === "percent") && (O.layout = t.barLayout), typeof t.showValues == "boolean" && (O.showValues = t.showValues), typeof t.barWidthRatio == "number" && Number.isFinite(t.barWidthRatio) && t.barWidthRatio > 0 && (O.barWidthRatio = Ca(t.barWidthRatio, .25, 1));
-	else if (p.type === "kice-line") {
-		let e = t.lineCurve && t.lineCurve !== "auto" ? t.lineCurve : void 0, n = t.markerShape && t.markerShape !== "auto" ? t.markerShape : void 0;
-		(e || n || v > 0) && (O.series = p.series.map((t) => ({
-			...t,
-			...e && !t.wave ? { curve: e } : {},
-			...n ? { marker: n } : {},
-			...v > 0 ? { strokeWidth: v } : {}
+	if (m.type === "kice-bar") (n.barOrientation === "vertical" || n.barOrientation === "horizontal") && (N.orientation = n.barOrientation), (n.barLayout === "grouped" || n.barLayout === "stacked" || n.barLayout === "percent") && (N.layout = n.barLayout), typeof n.showValues == "boolean" && (N.showValues = n.showValues), typeof n.barWidthRatio == "number" && Number.isFinite(n.barWidthRatio) && n.barWidthRatio > 0 && (N.barWidthRatio = Ca(n.barWidthRatio, .25, 1));
+	else if (m.type === "kice-line") {
+		let e = n.lineCurve && n.lineCurve !== "auto" ? n.lineCurve : void 0, t = n.markerShape && n.markerShape !== "auto" ? n.markerShape : void 0;
+		(e || t || y > 0) && (N.series = m.series.map((n) => ({
+			...n,
+			...e && !n.wave ? { curve: e } : {},
+			...t ? { marker: t } : {},
+			...y > 0 ? { strokeWidth: y } : {}
 		})));
-	} else if (p.type === "kice-scatter") {
-		let e = t.markerShape && t.markerShape !== "auto" ? t.markerShape : void 0;
-		(e || v > 0) && (O.series = p.series.map((t) => ({
+	} else if (m.type === "kice-scatter") {
+		let e = n.markerShape && n.markerShape !== "auto" ? n.markerShape : void 0;
+		(e || y > 0) && (N.series = m.series.map((t) => ({
 			...t,
 			...e && t.interactive !== !1 ? { marker: e } : {},
-			...v > 0 && t.connect ? { strokeWidth: v } : {}
+			...y > 0 && t.connect ? { strokeWidth: y } : {}
 		})));
-	} else p.type === "kice-pie" ? typeof t.showValues == "boolean" && (O.showValues = t.showValues) : p.type === "kice-panel" && (O.panels = p.panels.map((e) => ({
-		...e,
-		theme: {
-			...C(e.theme ?? p.theme ?? a),
-			...i === "dark" ? {
-				paper: f === "transparent" ? "none" : f,
-				ink: ua.ink,
-				inkMuted: ua.inkMuted,
-				grid: ua.grid,
-				fills: { ...ua.fills }
-			} : {}
-		}
-	})));
+	} else if (m.type === "kice-pie") typeof n.showValues == "boolean" && (N.showValues = n.showValues);
+	else if (m.type === "kice-panel") {
+		let e = k !== void 0 && j > 0 ? k / j : 1, t = A !== void 0 && M > 0 ? A / M : 1, n = m.columns ?? Math.max(1, m.panels.length), r = Math.max(1, Math.ceil(m.panels.length / n)), i = m.gap ?? 14, s = k === void 0 ? void 0 : Math.max(110, Math.floor((k - 32 - i * Math.max(0, n - 1)) / n)), c = A === void 0 ? void 0 : Math.max(90, Math.floor((A - 32 - 28 - i * Math.max(0, r - 1)) / r));
+		N.panels = m.panels.map((n) => {
+			let r = n, i = r.width === void 0 ? s : Math.max(110, Math.round(r.width * e)), l = r.height === void 0 ? c : Math.max(90, Math.round(r.height * t));
+			return {
+				...n,
+				...k !== void 0 && i !== void 0 ? { width: i } : {},
+				...A !== void 0 && l !== void 0 ? { height: l } : {},
+				theme: {
+					...C(n.theme ?? m.theme ?? o),
+					...a === "dark" ? {
+						paper: p === "transparent" ? "none" : p,
+						ink: ua.ink,
+						inkMuted: ua.inkMuted,
+						grid: ua.grid,
+						fills: { ...ua.fills }
+					} : {}
+				}
+			};
+		});
+	}
 	return {
-		spec: O,
-		baseSpec: p,
-		chartType: p.type,
-		preset: r,
-		colorScheme: i,
-		themePreset: a,
-		renderMode: o,
-		animate: s,
-		tooltip: c,
-		animationDuration: l,
-		animationEasing: u,
-		backgroundColor: f,
-		usingFallback: m,
-		validationErrors: h
+		spec: N,
+		baseSpec: m,
+		chartType: m.type,
+		preset: i,
+		colorScheme: a,
+		themePreset: o,
+		renderMode: s,
+		animate: c,
+		tooltip: l,
+		animationDuration: u,
+		animationEasing: d,
+		backgroundColor: p,
+		usingFallback: h,
+		validationErrors: g
 	};
 }
 // src/svg-renderer.ts
@@ -15721,7 +15741,10 @@ function ka(e, t, n = "chart") {
 		width: 480,
 		height: 290,
 		rotation: 0
-	}, i = Number.isFinite(r.x) ? r.x : 0, a = Number.isFinite(r.y) ? r.y : 0, o = Math.max(120, Math.round(Number.isFinite(r.width) ? r.width : 480)), s = Math.max(100, Math.round(Number.isFinite(r.height) ? r.height : 290)), c = Number.isFinite(r.rotation) ? r.rotation * 180 / Math.PI : 0, l = Da(e), u = Oa(n), d = Sr(l.spec, {
+	}, i = Number.isFinite(r.x) ? r.x : 0, a = Number.isFinite(r.y) ? r.y : 0, o = Math.max(160, Math.round(Number.isFinite(r.width) ? r.width : 480)), s = Math.max(120, Math.round(Number.isFinite(r.height) ? r.height : 290)), c = Number.isFinite(r.rotation) ? r.rotation * 180 / Math.PI : 0, l = Da(e, {
+		width: o,
+		height: s
+	}), u = Oa(n), d = Sr(l.spec, {
 		idPrefix: u,
 		skipValidation: !0
 	}), f = /^<svg[^>]*>([\s\S]*)<\/svg>$/.exec(d.svg.trim()), p = f ? f[1] : "", m = `0 0 ${d.width} ${d.height}`, h = Math.abs(c) > 1e-6 ? `translate(${i},${a}) rotate(${c},${o / 2},${s / 2})` : `translate(${i},${a})`, g = l.backgroundColor === "transparent" ? "none" : l.backgroundColor, _ = g === "none" ? "" : `<rect width="${o}" height="${s}" fill="${I(g)}"/>`;
@@ -15741,7 +15764,7 @@ function Fa(e) {
 			t.id = "kice-chart-extension-css", t.textContent = [
 				Tr,
 				"[data-role=\"kice-chart-mount\"] .kc-root { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }",
-				"[data-role=\"kice-chart-mount\"] .kc-svg { max-width: 100%; max-height: 100%; width: auto; height: auto; }"
+				"[data-role=\"kice-chart-mount\"] .kc-svg { width: 100%; height: 100%; max-width: 100%; max-height: 100%; display: block; }"
 			].join("\n"), (e.head ?? e.documentElement)?.appendChild?.(t);
 		}
 		ja.add(e);
@@ -15779,7 +15802,10 @@ function La(t, n, r, i = "chart") {
 		width: 480,
 		height: 290,
 		rotation: 0
-	}, o = Math.max(120, Math.round(Number.isFinite(a.width) ? a.width : 480)), s = Math.max(100, Math.round(Number.isFinite(a.height) ? a.height : 290)), c = Da(n), l = t;
+	}, o = Math.max(160, Math.round(Number.isFinite(a.width) ? a.width : 480)), s = Math.max(120, Math.round(Number.isFinite(a.height) ? a.height : 290)), c = Da(n, {
+		width: o,
+		height: s
+	}), l = t;
 	l.dataset && (l.dataset.kiceChartType = c.chartType, l.dataset.kiceRenderMode = c.renderMode, l.dataset.kiceColorScheme = c.colorScheme, l.dataset.kiceThemePreset = c.themePreset);
 	let u = l.ownerDocument;
 	if (c.renderMode === "print" || !u || typeof u.createElement != "function") {
