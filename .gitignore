@@ -1,0 +1,4 @@
+node_modules/
+.alid-dev/
+.DS_Store
+*.log
