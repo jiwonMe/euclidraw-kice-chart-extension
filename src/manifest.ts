@@ -3,6 +3,7 @@ import rawConfig from '../extension.json' with { type: 'json' };
 export const EXTENSION_ID = rawConfig.id;
 export const CHART_ASPECT_ID = `${EXTENSION_ID}.chart`;
 export const STUDIO_PANEL_ID = `${EXTENSION_ID}.studio`;
+export const INSPECTOR_PANEL_ID = `${EXTENSION_ID}.inspector`;
 
 export const COMMAND_NAMES = Object.freeze([...rawConfig.commands]);
 

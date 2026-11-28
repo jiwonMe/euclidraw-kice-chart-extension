@@ -1,8 +1,8 @@
 {
   "id": "diagram.kice-chart",
   "title": "KICE 차트",
-  "version": "0.2.1",
-  "summary": "수능·평가원 스타일 22종(35/35 유형) 통계·과학 도표 — 엑셀 표·CSV 데이터 입력, 다크모드, 선택 속성 세부 그래픽 제어, 인터랙티브 애니메이션 및 순수 인쇄 SVG 지원",
+  "version": "0.3.0",
+  "summary": "수능·평가원 스타일 22종(35/35 유형) 통계·과학 도표 — 차트 유형별 동적 선택 속성(100% 커버리지), 엑셀 표·CSV 데이터 입력, 다크모드, 프레임 리사이즈 반응형 레이아웃 지원",
   "engine": "^0.1.1",
   "dependencies": {},
   "optionalDependencies": {},
@@ -15,6 +15,7 @@
     "insert-chart",
     "set-chart-type",
     "update-spec",
+    "patch-props",
     "reset-preset",
     "toggle-render-mode",
     "toggle-color-scheme",

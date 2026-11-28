@@ -1,8 +1,18 @@
 import { validateKiceSpec, type KiceChartSpec } from 'kice-chart';
 import metadata from '../extension.json' with { type: 'json' };
 import type { HostContext } from './alid-types';
+import { CHART_CAPABILITIES, getChartCapabilities } from './capabilities';
 import { renderKiceChartDom, triggerKiceChartReplay } from './dom-renderer';
-import { CHART_ASPECT_ID, COMMAND_NAMES, EXTENSION_ID, STUDIO_PANEL_ID, createPackageManifest, settingsSchema } from './manifest';
+import { createInspectorPanelSpec } from './inspector';
+import {
+  CHART_ASPECT_ID,
+  COMMAND_NAMES,
+  EXTENSION_ID,
+  INSPECTOR_PANEL_ID,
+  STUDIO_PANEL_ID,
+  createPackageManifest,
+  settingsSchema,
+} from './manifest';
 import {
   CHART_DEFAULTS,
   createPropsFromPreset,
@@ -31,6 +41,7 @@ const COMMAND_LABELS: Record<string, string> = Object.freeze({
   'insert-chart': 'KICE 차트 추가',
   'set-chart-type': 'KICE 차트 유형 변경',
   'update-spec': 'KICE 차트 JSON 스펙 업데이트',
+  'patch-props': 'KICE 차트 속성 패치',
   'reset-preset': 'KICE 프리셋 초기화',
   'toggle-render-mode': '인터랙티브 / 인쇄 SVG 전환',
   'toggle-color-scheme': '라이트 / 다크 색상 모드 전환',
@@ -53,7 +64,7 @@ export const kiceChartAspect = Object.freeze({
   renderSvg: renderKiceChartSvg,
   ui: {
     controls: [
-      // Selection Bar (compact quick actions)
+      // Selection Bar (compact quick actions above selected chart)
       {
         id: 'kice-chart.type.selection',
         kind: 'segmented',
@@ -84,360 +95,9 @@ export const kiceChartAspect = Object.freeze({
           { label: '인쇄 SVG', value: 'print' },
         ],
       },
-
-      // Inspector Section 1: 차트 유형 & 텍스트
-      {
-        id: 'kice-chart.type.inspector',
-        kind: 'segmented',
-        field: 'chartType',
-        label: '빠른 차트 전환',
-        section: '도판 기본',
-        placement: 'inspector',
-        options: QUICK_TYPE_OPTIONS,
-      },
-      {
-        id: 'kice-chart.title.inspector',
-        kind: 'text',
-        field: 'title',
-        label: '도판 제목',
-        section: '도판 기본',
-        placement: 'inspector',
-      },
-      {
-        id: 'kice-chart.caption.inspector',
-        kind: 'text',
-        field: 'caption',
-        label: '하단 부제 ((가)/(나))',
-        section: '도판 기본',
-        placement: 'inspector',
-      },
-      {
-        id: 'kice-chart.source.inspector',
-        kind: 'text',
-        field: 'source',
-        label: '출처',
-        section: '도판 기본',
-        placement: 'inspector',
-      },
-
-      // Inspector Section 2: 테마 및 색상
-      {
-        id: 'kice-chart.scheme.inspector',
-        kind: 'segmented',
-        field: 'colorScheme',
-        label: '색상 모드',
-        description: '시험지 인쇄(라이트) 또는 다크 화면 모드로 전환합니다.',
-        section: '테마 및 표시',
-        placement: 'inspector',
-        options: [
-          { label: '라이트', value: 'light' },
-          { label: '다크', value: 'dark' },
-        ],
-      },
-      {
-        id: 'kice-chart.theme.inspector',
-        kind: 'segmented',
-        field: 'themePreset',
-        label: '서체 프리셋',
-        section: '테마 및 표시',
-        placement: 'inspector',
-        options: [
-          { label: '평가원 인쇄', value: 'kice-print' },
-          { label: '고딕', value: 'kice-gothic' },
-        ],
-      },
-      {
-        id: 'kice-chart.mode.inspector',
-        kind: 'segmented',
-        field: 'renderMode',
-        label: '렌더 방식',
-        section: '테마 및 표시',
-        placement: 'inspector',
-        options: [
-          { label: '인터랙티브', value: 'interactive' },
-          { label: '인쇄 SVG', value: 'print' },
-        ],
-      },
-      {
-        id: 'kice-chart.background.inspector',
-        kind: 'color',
-        field: 'backgroundColor',
-        label: '배경색',
-        section: '테마 및 표시',
-        placement: 'inspector',
-      },
-
-      // Inspector Section 3: 축·단위
-      {
-        id: 'kice-chart.xaxis-label.inspector',
-        kind: 'text',
-        field: 'xAxisLabel',
-        label: 'X축 제목',
-        section: '축 및 단위',
-        placement: 'inspector',
-      },
-      {
-        id: 'kice-chart.xaxis-unit.inspector',
-        kind: 'text',
-        field: 'xUnit',
-        label: 'X축 단위',
-        section: '축 및 단위',
-        placement: 'inspector',
-      },
-      {
-        id: 'kice-chart.yaxis-label.inspector',
-        kind: 'text',
-        field: 'yAxisLabel',
-        label: 'Y축 제목',
-        section: '축 및 단위',
-        placement: 'inspector',
-      },
-      {
-        id: 'kice-chart.yaxis-unit.inspector',
-        kind: 'text',
-        field: 'yUnit',
-        label: 'Y축 단위',
-        section: '축 및 단위',
-        placement: 'inspector',
-      },
-
-      // Inspector Section 4: 프레임·격자·범례
-      {
-        id: 'kice-chart.frame-style.inspector',
-        kind: 'segmented',
-        field: 'frameStyle',
-        label: '프레임 형태',
-        section: '프레임·격자·범례',
-        placement: 'inspector',
-        options: [
-          { label: '자동', value: 'auto' },
-          { label: '박스', value: 'box' },
-          { label: '화살축', value: 'axes' },
-          { label: 'U자', value: 'u' },
-          { label: '없음', value: 'none' },
-        ],
-      },
-      {
-        id: 'kice-chart.grid.inspector',
-        kind: 'segmented',
-        field: 'showGrid',
-        label: '격자선',
-        section: '프레임·격자·범례',
-        placement: 'inspector',
-        options: [
-          { label: '자동', value: 'auto' },
-          { label: '켜기', value: 'on' },
-          { label: '끄기', value: 'off' },
-        ],
-      },
-      {
-        id: 'kice-chart.grid-dash.inspector',
-        kind: 'segmented',
-        field: 'gridDash',
-        label: '격자 점선',
-        section: '프레임·격자·범례',
-        placement: 'inspector',
-        options: [
-          { label: '자동', value: 'auto' },
-          { label: '조밀', value: 'fine' },
-          { label: '보통', value: 'medium' },
-          { label: '성김', value: 'wide' },
-          { label: '실선', value: 'solid' },
-        ],
-      },
-      {
-        id: 'kice-chart.tick-dir.inspector',
-        kind: 'segmented',
-        field: 'tickDir',
-        label: '눈금 방향',
-        section: '프레임·격자·범례',
-        placement: 'inspector',
-        options: [
-          { label: '자동', value: 'auto' },
-          { label: '안쪽', value: 'in' },
-          { label: '바깥', value: 'out' },
-          { label: '십자', value: 'cross' },
-          { label: '없음', value: 'none' },
-        ],
-      },
-      {
-        id: 'kice-chart.legend-pos.inspector',
-        kind: 'segmented',
-        field: 'legendPosition',
-        label: '범례 위치',
-        section: '프레임·격자·범례',
-        placement: 'inspector',
-        options: [
-          { label: '자동', value: 'auto' },
-          { label: '우상', value: 'top-right' },
-          { label: '좌상', value: 'top-left' },
-          { label: '아래', value: 'bottom' },
-          { label: '숨김', value: 'none' },
-        ],
-      },
-
-      // Inspector Section 5: 세부 그래픽 (글꼴·선 두께·막대·선·표지)
-      {
-        id: 'kice-chart.font-scale.inspector',
-        kind: 'slider',
-        field: 'fontScale',
-        label: '글꼴 배율',
-        description: '제목·축·눈금·데이터 라벨 크기를 일괄 조절합니다.',
-        section: '세부 그래픽',
-        placement: 'inspector',
-        min: 0.65,
-        max: 1.6,
-        step: 0.05,
-      },
-      {
-        id: 'kice-chart.data-stroke.inspector',
-        kind: 'slider',
-        field: 'dataStrokeWidth',
-        label: '데이터 선 두께',
-        description: '0이면 차트 기본 두께를 사용합니다.',
-        section: '세부 그래픽',
-        placement: 'inspector',
-        min: 0,
-        max: 4.5,
-        step: 0.1,
-      },
-      {
-        id: 'kice-chart.frame-stroke.inspector',
-        kind: 'slider',
-        field: 'frameStrokeWidth',
-        label: '축·테두리 두께',
-        description: '0이면 평가원 기본 두께를 사용합니다.',
-        section: '세부 그래픽',
-        placement: 'inspector',
-        min: 0,
-        max: 2.5,
-        step: 0.1,
-      },
-      {
-        id: 'kice-chart.bar-orient.inspector',
-        kind: 'segmented',
-        field: 'barOrientation',
-        label: '막대 방향',
-        section: '세부 그래픽',
-        placement: 'inspector',
-        options: [
-          { label: '자동', value: 'auto' },
-          { label: '세로', value: 'vertical' },
-          { label: '가로', value: 'horizontal' },
-        ],
-      },
-      {
-        id: 'kice-chart.bar-layout.inspector',
-        kind: 'segmented',
-        field: 'barLayout',
-        label: '막대 배치',
-        section: '세부 그래픽',
-        placement: 'inspector',
-        options: [
-          { label: '자동', value: 'auto' },
-          { label: '묶음', value: 'grouped' },
-          { label: '누적', value: 'stacked' },
-          { label: '100%', value: 'percent' },
-        ],
-      },
-      {
-        id: 'kice-chart.bar-width.inspector',
-        kind: 'slider',
-        field: 'barWidthRatio',
-        label: '막대 폭 비율',
-        section: '세부 그래픽',
-        placement: 'inspector',
-        min: 0.25,
-        max: 1.0,
-        step: 0.05,
-      },
-      {
-        id: 'kice-chart.show-values.inspector',
-        kind: 'toggle',
-        field: 'showValues',
-        label: '값 라벨 표시',
-        section: '세부 그래픽',
-        placement: 'inspector',
-      },
-      {
-        id: 'kice-chart.line-curve.inspector',
-        kind: 'segmented',
-        field: 'lineCurve',
-        label: '선 연결',
-        section: '세부 그래픽',
-        placement: 'inspector',
-        options: [
-          { label: '자동', value: 'auto' },
-          { label: '직선', value: 'linear' },
-          { label: '곡선', value: 'smooth' },
-          { label: '계단', value: 'step-open' },
-        ],
-      },
-      {
-        id: 'kice-chart.marker-shape.inspector',
-        kind: 'segmented',
-        field: 'markerShape',
-        label: '표지 모양',
-        section: '세부 그래픽',
-        placement: 'inspector',
-        options: [
-          { label: '자동', value: 'auto' },
-          { label: '없음', value: 'none' },
-          { label: '●', value: 'circle-solid' },
-          { label: '○', value: 'circle-hollow' },
-          { label: '■', value: 'square-solid' },
-          { label: '▲', value: 'triangle-solid' },
-        ],
-      },
-
-      // Inspector Section 6: 애니메이션 및 인터랙션
-      {
-        id: 'kice-chart.animate.inspector',
-        kind: 'toggle',
-        field: 'animate',
-        label: '입장·전환 애니메이션',
-        section: '애니메이션 및 인터랙션',
-        sectionCollapsed: true,
-        placement: 'inspector',
-      },
-      {
-        id: 'kice-chart.tooltip.inspector',
-        kind: 'toggle',
-        field: 'tooltip',
-        label: '호버·키보드 툴팁',
-        section: '애니메이션 및 인터랙션',
-        sectionCollapsed: true,
-        placement: 'inspector',
-      },
-      {
-        id: 'kice-chart.anim-duration.inspector',
-        kind: 'slider',
-        field: 'animationDuration',
-        label: '재생 시간(ms)',
-        section: '애니메이션 및 인터랙션',
-        sectionCollapsed: true,
-        placement: 'inspector',
-        min: 200,
-        max: 2000,
-        step: 50,
-      },
-      {
-        id: 'kice-chart.anim-easing.inspector',
-        kind: 'segmented',
-        field: 'animationEasing',
-        label: '가속 곡선',
-        section: '애니메이션 및 인터랙션',
-        sectionCollapsed: true,
-        placement: 'inspector',
-        options: [
-          { label: '스프링', value: 'spring' },
-          { label: '부드럽게', value: 'easeOut' },
-          { label: '완만', value: 'easeInOut' },
-          { label: '선형', value: 'linear' },
-        ],
-      },
     ],
-    panels: [createStudioPanelSpec()],
+    // Embedded type-aware 100%-coverage Inspector section inside 선택 속성 (inspectorFor: CHART_ASPECT_ID)
+    panels: [createInspectorPanelSpec()],
   },
 });
 
@@ -641,6 +301,19 @@ const plugin = {
       });
     };
 
+    const patchProps = (rawArgs: Record<string, unknown> = {}): string[] => {
+      ensureActive();
+      const targetIds = getSelectedChartIds(context, rawArgs.entityId);
+      const patch = rawArgs.patch;
+      if (targetIds.length === 0 || typeof patch !== 'object' || patch === null || Array.isArray(patch)) return [];
+      return withHistoryGroup(context, () => {
+        for (const id of targetIds) {
+          writeCanonicalPatch(context, `${EXTENSION_ID}:patch-props`, id, patch as Partial<KiceChartAspectProps>);
+        }
+        return targetIds;
+      });
+    };
+
     const resetPreset = (rawArgs: Record<string, unknown> = {}): string[] => {
       ensureActive();
       const targetIds = getSelectedChartIds(context, rawArgs.entityId);
@@ -717,6 +390,7 @@ const plugin = {
       'insert-chart': insertChart,
       'set-chart-type': setChartType,
       'update-spec': updateSpec,
+      'patch-props': patchProps,
       'reset-preset': resetPreset,
       'toggle-render-mode': toggleRenderMode,
       'toggle-color-scheme': toggleColorScheme,
@@ -770,6 +444,7 @@ const plugin = {
         insertChart,
         setChartType,
         updateSpec,
+        patchProps,
         resetPreset,
         toggleRenderMode,
         toggleColorScheme,
@@ -783,12 +458,15 @@ const plugin = {
 
 export {
   CHART_ASPECT_ID,
+  CHART_CAPABILITIES,
   CHART_DEFAULTS,
   COMMAND_NAMES,
   EXTENSION_ID,
+  INSPECTOR_PANEL_ID,
   KICE_PRESETS,
   STUDIO_PANEL_ID,
   createPackageManifest,
+  getChartCapabilities,
   planKiceChartChanges,
   resolveKiceChartProps,
   settingsSchema,

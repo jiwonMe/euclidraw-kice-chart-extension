@@ -119,6 +119,7 @@ export interface ExtensionPanelSpec {
   title: string;
   icon?: { paths: readonly string[] };
   defaultZone: 'left' | 'right' | 'bottom';
+  inspectorFor?: string;
   isolation?: 'container' | 'iframe';
   navigation?: {
     group: 'document' | 'application';

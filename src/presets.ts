@@ -779,6 +779,27 @@ export const KICE_PRESETS: readonly KiceChartPreset[] = Object.freeze([
       ],
     },
   },
+  {
+    id: 'table-csat',
+    type: 'kice-table',
+    family: 'diagram',
+    name: '평가원 자료 표',
+    summary: '수능·평가원 인쇄 스타일 2중선 헤더 자료 표',
+    defaultWidth: 420,
+    defaultHeight: 200,
+    spec: {
+      type: 'kice-table',
+      width: 420,
+      height: 200,
+      title: '〈구간별 측정 자료〉',
+      headers: ['구분', '온도(℃)', '압력(atm)', '상태'],
+      rows: [
+        ['(가)', '20', '1.0', '액체'],
+        ['(나)', '100', '1.0', '기체'],
+        ['(다)', '-10', '2.5', '고체'],
+      ],
+    },
+  },
 ]);
 
 export function findPresetById(id: string | undefined): KiceChartPreset | undefined {

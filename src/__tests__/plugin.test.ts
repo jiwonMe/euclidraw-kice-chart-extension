@@ -3,8 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it, vi } from 'vitest';
 import type { CanonicalPatchOp, CommandRegistration, HostContext, WorldMutateView } from '../alid-types';
+import { CHART_CAPABILITIES, getChartCapabilities } from '../capabilities';
 import { parseDelimitedText, parsePasteGrid, specToTable, tableToCsv, tableToSpec } from '../data-bridge';
-import { CHART_ASPECT_ID, EXTENSION_ID, createPackageManifest } from '../manifest';
+import { CHART_ASPECT_ID, EXTENSION_ID, INSPECTOR_PANEL_ID, createPackageManifest } from '../manifest';
 import { resolveKiceChartProps } from '../model';
 import { KICE_PRESETS } from '../presets';
 import { planKiceChartChanges } from '../tools';
@@ -423,6 +424,68 @@ describe('pure derive, offscreen SVG rendering, DOM mounting, and security escap
       cleanup1();
       cleanup2();
       await new Promise(resolve => setTimeout(resolve, 15));
+    } finally {
+      vi.unstubAllGlobals();
+      dom.window.close();
+    }
+  });
+
+  it('mounts embedded inspectorFor panel with type-aware dynamic section visibility across chart types', async () => {
+    expect(Object.keys(CHART_CAPABILITIES).length).toBe(23);
+    const inspectorPanel = aspect.ui.panels.find((p: { panelId: string }) => p.panelId === INSPECTOR_PANEL_ID);
+    expect(inspectorPanel).toBeDefined();
+    expect(inspectorPanel.inspectorFor).toBe(CHART_ASPECT_ID);
+    expect(inspectorPanel.navigation).toBeUndefined();
+
+    const dom = new JSDOM('<!doctype html><html><head></head><body><div id="insp"></div></body></html>');
+    vi.stubGlobal('window', dom.window);
+    vi.stubGlobal('document', dom.window.document);
+    try {
+      const mountAndRead = async (chartType: string) => {
+        const preset = KICE_PRESETS.find(p => p.type === chartType)!;
+        const props = {
+          ...aspect.defaults,
+          chartType: preset.type,
+          presetId: preset.id,
+          specJson: JSON.stringify(preset.spec),
+        };
+        const hostEl = dom.window.document.getElementById('insp')!;
+        hostEl.innerHTML = '';
+        const cleanup = inspectorPanel.mount(hostEl, {
+          world: { getCanonical: (id: string, a: string) => (id === 'e1' && a === CHART_ASPECT_ID ? props : undefined) },
+          getSelectedIds: () => ['e1'],
+          executeCommand: async () => {},
+        });
+        await new Promise(resolve => setTimeout(resolve, 25));
+        const text = hostEl.textContent ?? '';
+        cleanup();
+        await new Promise(resolve => setTimeout(resolve, 15));
+        return text;
+      };
+
+      const barText = await mountAndRead('kice-bar');
+      expect(barText).toContain(getChartCapabilities('kice-bar').specificSectionTitle);
+      expect(barText).toContain('축 세부 설정');
+      expect(barText).toContain('프레임·격자·범례');
+      expect(barText).toContain('주석·보조선');
+      expect(barText).not.toContain('원·도넛 세부 설정');
+
+      const pieText = await mountAndRead('kice-pie');
+      expect(pieText).toContain('원·도넛 세부 설정');
+      expect(pieText).toContain('범례 설정');
+      expect(pieText).not.toContain('축 세부 설정');
+      expect(pieText).not.toContain('주석·보조선');
+      expect(pieText).not.toContain('막대 세부 설정');
+
+      const energyText = await mountAndRead('kice-energy-level');
+      expect(energyText).toContain('준위·전이 세부 설정');
+      expect(energyText).not.toContain('축 세부 설정');
+      expect(energyText).not.toContain('프레임·격자·범례');
+
+      const tableText = await mountAndRead('kice-table');
+      expect(tableText).toContain('자료 표 서체·행 높이');
+      expect(tableText).not.toContain('애니메이션·인터랙션');
+      expect(tableText).not.toContain('축 세부 설정');
     } finally {
       vi.unstubAllGlobals();
       dom.window.close();
