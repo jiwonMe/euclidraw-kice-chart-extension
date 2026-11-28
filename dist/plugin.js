@@ -15958,15 +15958,25 @@ function La({ context: t }) {
 }
 function Ra() {
 	return {
-		id: ja,
-		title: "KICE 차트",
+		panelId: ja,
+		title: "KICE 차트 스튜디오",
 		icon: Fa,
-		placement: "right",
+		defaultZone: "right",
+		isolation: "container",
+		navigation: {
+			group: "document",
+			order: 46
+		},
 		mount(t, n) {
-			let r = f(t);
-			return r.render(e.createElement(La, { context: n })), () => {
+			if (!t) return () => {};
+			let r = t.ownerDocument;
+			if (!r || typeof r.createElement != "function") return t.textContent = "KICE 차트 스튜디오", () => {
+				t.textContent = "";
+			};
+			let i = f(t);
+			return i.render(e.createElement(La, { context: n })), () => {
 				try {
-					r.unmount();
+					i.unmount();
 				} catch {}
 			};
 		}

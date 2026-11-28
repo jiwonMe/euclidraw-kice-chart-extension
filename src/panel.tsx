@@ -351,12 +351,25 @@ export function KiceChartStudioView({ context }: { context: PanelHostContext }) 
 
 export function createStudioPanelSpec(): ExtensionPanelSpec {
   return {
-    id: STUDIO_PANEL_ID,
-    title: 'KICE 차트',
+    panelId: STUDIO_PANEL_ID,
+    title: 'KICE 차트 스튜디오',
     icon: STUDIO_ICON,
-    placement: 'right',
-    mount(container, context) {
-      const root = createRoot(container);
+    defaultZone: 'right',
+    isolation: 'container',
+    navigation: {
+      group: 'document',
+      order: 46,
+    },
+    mount(hostEl, context) {
+      if (!hostEl) return () => {};
+      const doc = hostEl.ownerDocument;
+      if (!doc || typeof doc.createElement !== 'function') {
+        hostEl.textContent = 'KICE 차트 스튜디오';
+        return () => {
+          hostEl.textContent = '';
+        };
+      }
+      const root = createRoot(hostEl);
       root.render(React.createElement(KiceChartStudioView, { context }));
       return () => {
         try {

@@ -154,7 +154,7 @@ describe('built plugin activation, commands, and disposal', () => {
     expect(() => api.insertChart()).toThrow(/비활성화/);
   });
 
-  it('toolbar shelf action targets insert-chart without requiring selection and all inspector fields belong to defaults', () => {
+  it('toolbar shelf, inspector controls, and workbench studio panels satisfy alid WorkbenchRegistry validation', () => {
     const shelf = builtPlugin.ui.controls[0];
     expect(shelf.placement).toBe('tool-shelf');
     expect(shelf.requiresSelection).toBe(false);
@@ -163,6 +163,19 @@ describe('built plugin activation, commands, and disposal', () => {
     for (const control of aspect.ui.controls) {
       if (control.field) {
         expect(Object.hasOwn(aspect.defaults, control.field)).toBe(true);
+      }
+    }
+
+    // Verify exact alid kernel validateWorkbenchUi panel contract
+    for (const panel of [...builtPlugin.ui.panels, ...aspect.ui.panels]) {
+      expect(typeof panel.panelId).toBe('string');
+      expect(panel.panelId.includes('.')).toBe(true);
+      expect(typeof panel.title).toBe('string');
+      expect(panel.title.length).toBeGreaterThan(0);
+      expect(['left', 'right', 'bottom']).toContain(panel.defaultZone);
+      expect(typeof panel.mount).toBe('function');
+      if (panel.navigation) {
+        expect(['document', 'application']).toContain(panel.navigation.group);
       }
     }
   });

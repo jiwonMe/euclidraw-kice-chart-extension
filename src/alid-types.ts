@@ -114,9 +114,15 @@ export interface PanelHostContext {
 }
 
 export interface ExtensionPanelSpec {
-  id: string;
+  panelId: string;
   title: string;
   icon?: { paths: readonly string[] };
-  placement?: string;
+  defaultZone: 'left' | 'right' | 'bottom';
+  isolation?: 'container' | 'iframe';
+  navigation?: {
+    group: 'document' | 'application';
+    order?: number;
+    command?: string;
+  };
   mount(container: HTMLElement, context: PanelHostContext): () => void;
 }
