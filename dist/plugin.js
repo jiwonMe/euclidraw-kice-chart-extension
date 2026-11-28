@@ -16408,14 +16408,19 @@ function Ja(e, t) {
 		throw n?.abort?.(), e;
 	}
 }
-function Ya(e, t, n) {
-	let r = e.world;
-	if (typeof r.patchCanonical == "function") r.patchCanonical(t, Aa, n);
-	else if (typeof r.setCanonical == "function") {
-		let e = r.getCanonical(t, Aa) ?? la;
-		r.setCanonical(t, Aa, {
+function Ya(e, t, n, r) {
+	let i = e.world;
+	if (typeof i.applyCanonicalTransaction == "function") i.applyCanonicalTransaction(t, [{
+		id: n,
+		aspect: Aa,
+		patch: r
+	}]);
+	else if (typeof i.patchCanonical == "function") i.patchCanonical(n, Aa, r);
+	else if (typeof i.setCanonical == "function") {
+		let e = i.getCanonical(n, Aa) ?? la;
+		i.setCanonical(n, Aa, {
 			...e,
-			...n
+			...r
 		});
 	}
 }
@@ -16427,12 +16432,7 @@ function Xa(e, t, n) {
 		return n;
 	}
 }
-function Za(e) {
-	let t = 0;
-	for (let n of e.world?.listEntityIds?.() ?? []) (!e.world.isAlive || e.world.isAlive(n)) && e.world.getCanonical(n, Aa) && t++;
-	return t;
-}
-var Qa = {
+var Za = {
 	...Pa(Sr),
 	title: Sr.title,
 	summary: Sr.summary,
@@ -16477,14 +16477,14 @@ var Qa = {
 				a.chartType = r.type, a.specJson = JSON.stringify(r, null, 2), a.title = r.title ?? "", a.caption = r.caption ?? "", a.source = r.source ?? "";
 			}
 			typeof t.title == "string" && (a.title = t.title), typeof t.caption == "string" && (a.caption = t.caption), typeof t.source == "string" && (a.source = t.source);
-			let o = Za(e), s = typeof t.x == "number" && Number.isFinite(t.x) ? t.x : 80 + o % 4 * 36, c = typeof t.y == "number" && Number.isFinite(t.y) ? t.y : 80 + o % 4 * 36, l = typeof t.width == "number" && Number.isFinite(t.width) && t.width > 0 ? Math.round(t.width) : i.defaultWidth || 480, u = typeof t.height == "number" && Number.isFinite(t.height) && t.height > 0 ? Math.round(t.height) : i.defaultHeight || 290;
+			let o = typeof t.x == "number" && Number.isFinite(t.x), s = typeof t.y == "number" && Number.isFinite(t.y), c = typeof t.width == "number" && Number.isFinite(t.width) && t.width > 0 ? Math.round(t.width) : i.defaultWidth || 480, l = typeof t.height == "number" && Number.isFinite(t.height) && t.height > 0 ? Math.round(t.height) : i.defaultHeight || 290;
 			return n.create({
 				caller: `${ka}:insert-chart`,
 				aspects: { [Aa]: a },
-				x: s,
-				y: c,
-				width: l,
-				height: u
+				...o ? { x: t.x } : {},
+				...s ? { y: t.y } : {},
+				width: c,
+				height: l
 			});
 		}, a = (t = {}) => {
 			r();
@@ -16493,14 +16493,14 @@ var Qa = {
 			let i = ia(typeof t.presetId == "string" ? t.presetId : void 0) ?? aa(ua(t.chartType));
 			return Ja(e, () => {
 				for (let t of n) {
-					let n = e.world.getCanonical(t, Aa) ?? la;
-					Ya(e, t, ca(i, {
+					let n = e.world.getCanonical(t, Aa) ?? la, r = ca(i, {
 						themePreset: da(n.themePreset),
 						renderMode: fa(n.renderMode),
 						animate: n.animate !== !1,
 						tooltip: n.tooltip !== !1,
 						backgroundColor: ma(n.backgroundColor)
-					}));
+					});
+					Ya(e, `${ka}:set-chart-type`, t, r);
 				}
 				return n;
 			});
@@ -16512,7 +16512,7 @@ var Qa = {
 			if (!a.valid) throw Error(`Invalid KICE spec: ${a.errors.map((e) => `${e.path}: ${e.message}`).join("; ")}`);
 			let o = i, s = JSON.stringify(o, null, 2);
 			return Ja(e, () => {
-				for (let t of n) Ya(e, t, {
+				for (let t of n) Ya(e, `${ka}:update-spec`, t, {
 					chartType: o.type,
 					specJson: s,
 					title: o.title ?? "",
@@ -16526,8 +16526,8 @@ var Qa = {
 			let n = qa(e, t.entityId);
 			return n.length === 0 ? [] : Ja(e, () => {
 				for (let t of n) {
-					let n = e.world.getCanonical(t, Aa) ?? la;
-					Ya(e, t, ca(ia(n.presetId) ?? aa(ua(n.chartType))));
+					let n = e.world.getCanonical(t, Aa) ?? la, r = ia(n.presetId) ?? aa(ua(n.chartType));
+					Ya(e, `${ka}:reset-preset`, t, ca(r));
 				}
 				return n;
 			});
@@ -16535,14 +16535,20 @@ var Qa = {
 			r();
 			let n = qa(e, t.entityId);
 			return n.length === 0 ? [] : Ja(e, () => {
-				for (let t of n) Ya(e, t, { renderMode: (e.world.getCanonical(t, Aa) ?? la).renderMode === "print" ? "interactive" : "print" });
+				for (let t of n) {
+					let n = e.world.getCanonical(t, Aa) ?? la;
+					Ya(e, `${ka}:toggle-render-mode`, t, { renderMode: n.renderMode === "print" ? "interactive" : "print" });
+				}
 				return n;
 			});
 		}, l = (t = {}) => {
 			r();
 			let n = qa(e, t.entityId);
 			return n.length === 0 ? [] : Ja(e, () => {
-				for (let t of n) Ya(e, t, { themePreset: (e.world.getCanonical(t, Aa) ?? la).themePreset === "kice-gothic" ? "kice-print" : "kice-gothic" });
+				for (let t of n) {
+					let n = e.world.getCanonical(t, Aa) ?? la;
+					Ya(e, `${ka}:toggle-theme`, t, { themePreset: n.themePreset === "kice-gothic" ? "kice-print" : "kice-gothic" });
+				}
 				return n;
 			});
 		}, u = () => (r(), Ta()), d = {
@@ -16557,9 +16563,12 @@ var Qa = {
 		try {
 			for (let t of Ma) {
 				let r = d[t];
-				r && n.push(e.commands.register({
+				if (!r) continue;
+				let i = Wa[t] ?? t;
+				n.push(e.commands.register({
 					id: `${ka}:${t}`,
-					title: Wa[t] ?? t,
+					title: i,
+					summary: i,
 					shortcutScope: "canvas",
 					run: r
 				}));
@@ -16593,4 +16602,4 @@ var Qa = {
 		};
 	}
 };
-export { Aa as CHART_ASPECT_ID, la as CHART_DEFAULTS, Ma as COMMAND_NAMES, ka as EXTENSION_ID, ra as KICE_PRESETS, ja as STUDIO_PANEL_ID, Pa as createPackageManifest, Qa as default, Ga as kiceChartAspect, Va as planKiceChartChanges, va as resolveKiceChartProps, Na as settingsSchema };
+export { Aa as CHART_ASPECT_ID, la as CHART_DEFAULTS, Ma as COMMAND_NAMES, ka as EXTENSION_ID, ra as KICE_PRESETS, ja as STUDIO_PANEL_ID, Pa as createPackageManifest, Za as default, Ga as kiceChartAspect, Va as planKiceChartChanges, va as resolveKiceChartProps, Na as settingsSchema };

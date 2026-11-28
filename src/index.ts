@@ -182,9 +182,13 @@ function withHistoryGroup<T>(context: HostContext, fn: () => T): T {
   }
 }
 
-function writeCanonicalPatch(context: HostContext, entityId: string, patch: Partial<KiceChartAspectProps>): void {
+function writeCanonicalPatch(context: HostContext, caller: string, entityId: string, patch: Partial<KiceChartAspectProps>): void {
   const world = context.world;
-  if (typeof world.patchCanonical === 'function') {
+  if (typeof world.applyCanonicalTransaction === 'function') {
+    world.applyCanonicalTransaction(caller, [
+      { id: entityId, aspect: CHART_ASPECT_ID, patch: patch as Record<string, unknown> },
+    ]);
+  } else if (typeof world.patchCanonical === 'function') {
     world.patchCanonical(entityId, CHART_ASPECT_ID, patch as Record<string, unknown>);
   } else if (typeof world.setCanonical === 'function') {
     const current = (world.getCanonical(entityId, CHART_ASPECT_ID) ?? CHART_DEFAULTS) as Record<string, unknown>;
@@ -280,9 +284,8 @@ const plugin = {
       if (typeof rawArgs.caption === 'string') props.caption = rawArgs.caption;
       if (typeof rawArgs.source === 'string') props.source = rawArgs.source;
 
-      const existing = countExistingCharts(context);
-      const x = typeof rawArgs.x === 'number' && Number.isFinite(rawArgs.x) ? rawArgs.x : 80 + (existing % 4) * 36;
-      const y = typeof rawArgs.y === 'number' && Number.isFinite(rawArgs.y) ? rawArgs.y : 80 + (existing % 4) * 36;
+      const hasExplicitX = typeof rawArgs.x === 'number' && Number.isFinite(rawArgs.x);
+      const hasExplicitY = typeof rawArgs.y === 'number' && Number.isFinite(rawArgs.y);
       const width = typeof rawArgs.width === 'number' && Number.isFinite(rawArgs.width) && rawArgs.width > 0
         ? Math.round(rawArgs.width)
         : preset.defaultWidth || DEFAULT_CHART_WIDTH;
@@ -290,11 +293,12 @@ const plugin = {
         ? Math.round(rawArgs.height)
         : preset.defaultHeight || DEFAULT_CHART_HEIGHT;
 
+      void countExistingCharts;
       return creation.create({
         caller: `${EXTENSION_ID}:insert-chart`,
         aspects: { [CHART_ASPECT_ID]: props as unknown as Record<string, unknown> },
-        x,
-        y,
+        ...(hasExplicitX ? { x: rawArgs.x as number } : {}),
+        ...(hasExplicitY ? { y: rawArgs.y as number } : {}),
         width,
         height,
       });
@@ -318,7 +322,7 @@ const plugin = {
             tooltip: cur.tooltip !== false,
             backgroundColor: sanitizeBackgroundColor(cur.backgroundColor),
           });
-          writeCanonicalPatch(context, id, next);
+          writeCanonicalPatch(context, `${EXTENSION_ID}:set-chart-type`, id, next);
         }
         return targetIds;
       });
@@ -336,7 +340,7 @@ const plugin = {
 
       return withHistoryGroup(context, () => {
         for (const id of targetIds) {
-          writeCanonicalPatch(context, id, {
+          writeCanonicalPatch(context, `${EXTENSION_ID}:update-spec`, id, {
             chartType: typed.type,
             specJson: formatted,
             title: typed.title ?? '',
@@ -356,7 +360,7 @@ const plugin = {
         for (const id of targetIds) {
           const cur = (context.world.getCanonical(id, CHART_ASPECT_ID) ?? CHART_DEFAULTS) as Partial<KiceChartAspectProps>;
           const preset = findPresetById(cur.presetId) ?? findDefaultPresetForType(normalizeChartType(cur.chartType));
-          writeCanonicalPatch(context, id, createPropsFromPreset(preset));
+          writeCanonicalPatch(context, `${EXTENSION_ID}:reset-preset`, id, createPropsFromPreset(preset));
         }
         return targetIds;
       });
@@ -369,7 +373,7 @@ const plugin = {
       return withHistoryGroup(context, () => {
         for (const id of targetIds) {
           const cur = (context.world.getCanonical(id, CHART_ASPECT_ID) ?? CHART_DEFAULTS) as Partial<KiceChartAspectProps>;
-          writeCanonicalPatch(context, id, { renderMode: cur.renderMode === 'print' ? 'interactive' : 'print' });
+          writeCanonicalPatch(context, `${EXTENSION_ID}:toggle-render-mode`, id, { renderMode: cur.renderMode === 'print' ? 'interactive' : 'print' });
         }
         return targetIds;
       });
@@ -382,7 +386,7 @@ const plugin = {
       return withHistoryGroup(context, () => {
         for (const id of targetIds) {
           const cur = (context.world.getCanonical(id, CHART_ASPECT_ID) ?? CHART_DEFAULTS) as Partial<KiceChartAspectProps>;
-          writeCanonicalPatch(context, id, { themePreset: cur.themePreset === 'kice-gothic' ? 'kice-print' : 'kice-gothic' });
+          writeCanonicalPatch(context, `${EXTENSION_ID}:toggle-theme`, id, { themePreset: cur.themePreset === 'kice-gothic' ? 'kice-print' : 'kice-gothic' });
         }
         return targetIds;
       });
@@ -407,10 +411,12 @@ const plugin = {
       for (const name of COMMAND_NAMES) {
         const run = handlers[name];
         if (!run) continue;
+        const label = COMMAND_LABELS[name] ?? name;
         disposers.push(
           context.commands.register({
             id: `${EXTENSION_ID}:${name}`,
-            title: COMMAND_LABELS[name] ?? name,
+            title: label,
+            summary: label,
             shortcutScope: 'canvas',
             run,
           }),

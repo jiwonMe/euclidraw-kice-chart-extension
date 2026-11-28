@@ -112,6 +112,9 @@ describe('built plugin activation, commands, and disposal', () => {
       } as HostContext['services'],
       commands: {
         register: (cmd: CommandRegistration) => {
+          if (!cmd.id.includes(':') || !cmd.title || !cmd.summary || typeof cmd.run !== 'function') {
+            throw new Error('Commands require a SymbolId, title, summary, and implementation.');
+          }
           registeredCommands.set(cmd.id, cmd);
           return () => {
             unregisteredCmds++;

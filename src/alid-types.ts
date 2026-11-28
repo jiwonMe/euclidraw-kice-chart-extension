@@ -30,6 +30,7 @@ export interface WorldReadView {
 }
 
 export interface WorldMutateView extends WorldReadView {
+  applyCanonicalTransaction?(caller: string, ops: CanonicalPatchOp[]): void;
   setCanonical?(entityId: string, aspectId: string, patch: Record<string, unknown>): void;
   patchCanonical?(entityId: string, aspectId: string, patch: Record<string, unknown>): void;
   subscribe?(listener: () => void): (() => void) | void;
@@ -86,7 +87,7 @@ export interface WorkspaceToolsService {
 export interface CommandRegistration {
   id: string;
   title: string;
-  description?: string;
+  summary: string;
   shortcutScope?: string;
   run: (args?: Record<string, unknown>) => unknown;
 }
